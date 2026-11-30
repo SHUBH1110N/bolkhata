@@ -1,0 +1,29 @@
+# Fly.io deploy config: `fly deploy` from this folder. Secrets (OPENAI_API_KEY, SARVAM_API_KEY) are set with
+# `fly secrets set`, never here.
+app = "bolkhata"
+# Singapore: the closest Fly region to India that takes new machines.
+primary_region = "sin"
+
+[env]
+  PORT = "8080"
+  OPENAI_MODEL = "gpt-4.1-mini"
+
+[http_service]
+  internal_port = 8080
+  force_https = true # the browser only allows the microphone on https
+  # The server keeps nothing in memory that matters (the ledger lives in the browser), so the machine may stop
+  # when idle and start again on the next request. The first request after a stop takes a few seconds.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

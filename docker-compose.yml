@@ -1,0 +1,20 @@
+# One command starts BolKhata:
+#
+#   docker compose up --build
+#
+# Then open http://localhost:3000
+#
+# No keys are needed. With none set the app starts in demo mode: the screens, the demo buttons and typed sentences
+# all work (a small rule-based reader stands in for the AI), and the header says DEMO. For the full voice version put
+# OPENAI_API_KEY and SARVAM_API_KEY in a .env file next to this one (see .env.example); Compose reads it on its own.
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    restart: unless-stopped

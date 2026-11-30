@@ -1,0 +1,32 @@
+{
+  "name": "bolkhata",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --import tsx server/index.ts",
+    "build": "vite build",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env --import tsx server/index.ts",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "parse:eval": "node --env-file-if-exists=.env --import tsx scripts/parse-eval.ts",
+    "convo:eval": "node --env-file-if-exists=.env --import tsx scripts/convo-eval.ts"
+  },
+  "dependencies": {
+    "dexie": "^4.0.11",
+    "express": "^5.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tsx": "^4.20.3",
+    "zod": "^4.0.5"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.10",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^4.6.0",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.4"
+  }
+}
