@@ -4,10 +4,12 @@
 import { useSyncExternalStore } from 'react';
 import type { Action, HealthResponse, SpeakResponse, UnderstandContext, UnderstandRequest, UnderstandResponse, PastTurn } from '../../shared/action.ts';
 import { todayIST, weekdayName } from '../ledger/dates.ts';
+import { applyOps } from '../ledger/ledger.ts';
 import type { Ledger } from '../ledger/types.ts';
 import { apply, getLedger, saveClip } from '../store.ts';
 import { type Recording, blobToBase64, playAudio, speakWithBrowser, startRecording, stopSpeaking, unlockAudio } from './audio.ts';
 import { type Card, type Pending, type Reply, type StepResult, type View, choose, chooseNew, confirmAction, denyAction, pendingSummary, step, carriesPeriod } from './engine.ts';
+import { freshMunshi, inMunshiVoice } from './munshi.ts';
 
 export type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -139,10 +141,21 @@ function context() {
   return { today: todayIST(), now: Date.now(), transcript: draftTranscript, focusCustomerId, lastPeriod, focusFresh };
 }
 
+// Munshi ji's memory of his own last few lines (see munshi.ts).
+let munshi = freshMunshi();
+
+/** Says the engine's result in Munshi ji's voice, then shows and speaks it. */
+function present(r: StepResult, action: Action | null, before: Pending | null, ledgerBefore: Ledger, myTurn: number): void {
+  const voiced = inMunshiVoice({ result: r, action, before, ledgerBefore, ledgerAfter: applyOps(ledgerBefore, r.ops), today: todayIST() }, munshi);
+  munshi = voiced.memory;
+  show({ ...r, reply: voiced.reply }, myTurn);
+}
+
 function act(action: Action, heard: string | null, clip: Blob | null, myTurn: number): void {
   const before = state.pending;
+  const ledgerBefore = getLedger();
   if (action.intent === 'sale' || action.intent === 'payment') draftTranscript = heard;
-  const r = step(getLedger(), before, action, { ...context(), transcript: draftTranscript ?? heard, heard });
+  const r = step(ledgerBefore, before, action, { ...context(), transcript: draftTranscript ?? heard, heard });
   // Remember the sentence that started a bill or payment. Follow-ups ("block 2 waale", "nahi, 150 tha", "haan")
   // keep it, because the first sentence is the one that says what was sold.
   if (action.intent === 'sale' || action.intent === 'payment') {
@@ -151,8 +164,9 @@ function act(action: Action, heard: string | null, clip: Blob | null, myTurn: nu
   }
   // "Inme se sabse zyada kiska?" next means the same period as this question.
   if (action.intent === 'report' && (action.periodFrom || action.periodTo) && !carriesPeriod(heard)) lastPeriod = { from: action.periodFrom, to: action.periodTo };
+  // The model is shown the plain sentence, not Munshi ji's wording: it is steadier for working out "unka" and "inme se".
   if (heard) history = [...history, { said: heard, reply: hideNumbers(r.reply.text) }].slice(-MAX_HISTORY);
-  show(r, myTurn);
+  present(r, action, before, ledgerBefore, myTurn);
 }
 
 const ERRORS: Record<string, Reply> = {
@@ -256,12 +270,16 @@ export const voice = {
   choose(customerId: string): void {
     if (!state.pending) return;
     unlockAudio();
-    show(choose(getLedger(), state.pending, customerId, context()), ++turn);
+    const before = state.pending;
+    const ledgerBefore = getLedger();
+    present(choose(ledgerBefore, before, customerId, context()), null, before, ledgerBefore, ++turn);
   },
   chooseNew(): void {
     if (!state.pending) return;
     unlockAudio();
-    show(chooseNew(getLedger(), state.pending, context()), ++turn);
+    const before = state.pending;
+    const ledgerBefore = getLedger();
+    present(chooseNew(ledgerBefore, before, context()), null, before, ledgerBefore, ++turn);
   },
   /** Reads any Hindi line aloud (a bill's "suniye" button). */
   say(speakText: string): void {
