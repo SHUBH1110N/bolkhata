@@ -773,51 +773,231 @@ h3 {
   line-height: 1.55;
 }
 
-/* ---------- bahi khata ---------- */
-.strip {
+/* ---------- bahi khata ----------
+   Laid out like the PM's design: two tabs, one book-like card with a maroon head, four figures, then either the
+   Rojmel (each day with a Jama side and an Udhaar side, a red line between them) or the Khata-vahi table. */
+.tabs2 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-top: 6px solid var(--haldi);
-  border-radius: var(--radius);
-  padding: 14px 16px;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
   margin-bottom: 14px;
-}
-.strip b {
-  font: 700 19px var(--head);
-}
-.bahi-day {
-  margin-bottom: 12px;
-}
-.bahi-day .day {
-  padding: 8px 14px 8px 22px;
+  border-radius: var(--radius);
   background: var(--peach);
-  font: 700 13px var(--head);
-  color: var(--maroon);
 }
-.bahi-row .cols {
-  display: grid;
-  grid-template-columns: 54px 54px 58px;
+.tabs2 button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 8px 8px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.tabs2 b {
+  font: 700 16px var(--head);
+  color: var(--maroon-deep);
+}
+.tabs2 button.on {
+  background: var(--maroon);
+  color: #fff;
+}
+.tabs2 button.on b {
+  color: #fff;
+}
+
+.bahi {
+  background: #fffdf6;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 14px;
+  box-shadow: 0 3px 0 #ecdcb6;
+}
+.bahi-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--maroon);
+  color: #fff;
+}
+.bahi-top svg {
   flex: none;
-  text-align: right;
+  color: var(--haldi);
+}
+.bahi-top b {
+  display: block;
+  font: 700 18px/1.2 var(--head);
+}
+.bahi-top span {
+  display: block;
+  font-size: 13px;
+  opacity: 0.9;
+}
+.bahi-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.bahi-stats > div {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.bahi-stats > div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+.bahi-stats b {
+  display: block;
+  margin-top: 3px;
+  font: 700 18px var(--head);
+}
+.bahi-stats .result {
+  background: var(--peach);
+}
+
+.roj-day {
+  border-top: 2px solid #ecdcb6;
+}
+.roj-date {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #faf0d8;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.roj-date b {
+  font: 700 15px var(--head);
+  color: var(--maroon-deep);
+}
+.roj-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+/* the red line down the middle of a bahi page */
+.roj-cols > div:first-child {
+  border-right: 1.5px solid #c9566a;
+}
+.roj-side {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.roj-side b {
+  margin-right: 3px;
+  font: 700 14px var(--head);
+}
+.roj-entry {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 9px 10px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.roj-entry .row {
+  align-items: baseline;
+  gap: 6px;
+}
+.roj-entry .row b {
+  font: 700 14px var(--head);
+  color: var(--ink);
+}
+.roj-entry .row b.green {
+  color: var(--green);
+}
+.roj-entry .row b.red {
+  color: var(--red);
+}
+.roj-none {
+  padding: 12px 10px;
+  color: var(--muted);
+}
+.roj-sum {
+  background: #faf0d8;
+  border-top: 1.5px solid #e2cfa3;
+}
+.roj-sum .row {
+  padding: 9px 10px;
   font-size: 13px;
   color: var(--muted);
 }
-.bahi-row .cols b {
-  font: 700 13px var(--head);
+.roj-sum b {
+  font: 700 15px var(--head);
 }
-.bahi-head {
+.roj-galla {
   display: flex;
-  justify-content: flex-end;
-  padding: 0 14px 6px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 9px 14px;
+  background: #fff6dc;
+  font-size: 13px;
+  color: var(--muted);
 }
-.bahi-head .cols {
+.roj-galla > b {
+  font: 700 13px var(--head);
+  color: var(--maroon);
+}
+.roj-galla span b {
+  color: var(--ink);
+}
+.bahi-note {
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.vahi-row {
   display: grid;
-  grid-template-columns: 54px 54px 58px;
+  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(50px, 0.75fr));
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
   text-align: right;
+  white-space: nowrap;
+}
+.vahi-row > :first-child {
+  text-align: left;
+}
+.vahi-row > b {
+  font: 700 14px var(--head);
+}
+.vahi-head {
+  background: #faf0d8;
+  border-top: 2px solid #ecdcb6;
+  border-bottom: 2px solid #ecdcb6;
+  font: 700 12px var(--head);
+  color: var(--muted);
+}
+.vahi-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   font-size: 12px;
   color: var(--muted);
+}
+.vahi-who b {
+  font: 700 14px var(--head);
+  color: var(--ink);
+}
+.vahi-who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vahi-total {
+  background: var(--peach);
+  border-top: 2px solid #ecdcb6;
 }
 
 /* ---------- bottom bar ---------- */
@@ -1310,26 +1490,55 @@ h3 {
     margin-top: 18px;
   }
 
-  /* bahi khata: a wide table */
-  .bahi-row .cols,
-  .bahi-head .cols {
-    grid-template-columns: 130px 130px 140px;
-    font-size: 14px;
+  /* bahi khata: the same book, with room to breathe */
+  .tabs2 {
+    max-width: 560px;
   }
-  .bahi-row .cols b {
+  .bahi-top {
+    padding: 18px 24px;
+  }
+  .bahi-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .bahi-stats > div {
+    padding: 16px 24px;
+    border-right: 1px solid var(--line);
+  }
+  .bahi-stats > div:last-child {
+    border-right: 0;
+  }
+  .bahi-stats b {
+    font-size: 22px;
+  }
+  .roj-date {
+    padding: 12px 24px;
+  }
+  .roj-side,
+  .roj-entry,
+  .roj-none,
+  .roj-sum .row {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .roj-entry {
+    font-size: 13.5px;
+  }
+  .roj-entry .row b {
     font-size: 15px;
   }
-  .bahi-head {
-    padding-right: 20px;
+  .roj-galla,
+  .bahi-note {
+    padding-left: 24px;
+    padding-right: 24px;
   }
-  .bahi-row {
-    padding: 14px 20px 14px 26px;
+  .vahi-row {
+    grid-template-columns: minmax(0, 2fr) repeat(4, 150px);
+    padding: 13px 24px;
+    font-size: 14.5px;
   }
-  .strip {
-    padding: 20px 24px;
-  }
-  .strip b {
-    font-size: 24px;
+  .vahi-who b,
+  .vahi-row > b {
+    font-size: 15.5px;
   }
 
   /* voice: a panel docked on the right, with its own mic */
@@ -1387,7 +1596,8 @@ h3 {
 /* A mouse can hover; a finger cannot. */
 @media (hover: hover) {
   .ledger-row:hover,
-  .bahi-row:hover,
+  .roj-entry:hover,
+  button.vahi-row:hover,
   .customer-main:hover {
     background: #fffaf0;
   }
