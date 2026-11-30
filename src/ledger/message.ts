@@ -76,6 +76,6 @@ export function hisaabMessage(l: Ledger, c: Customer, from: string, to: string, 
   }
   lines.push('', `Kul udhaar: ${rupees(kul)}`, `Chukaya: ${rupees(paid)}`, baaki < 0 ? `Advance jama: ${rupees(-baaki)}` : `Ab baaki: ${rupees(baaki)}`, '');
   if (l.shop.upi) lines.push(`UPI: ${l.shop.upi}`);
-  lines.push('Dhanyavaad 🙏');
+  lines.push('Dhanyavaad'); // no emoji here (asked for on 2026-11-30); the greeting keeps its 🙏
   return lines.join('\n');
 }

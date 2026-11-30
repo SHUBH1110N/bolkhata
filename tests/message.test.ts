@@ -67,7 +67,7 @@ Chukaya: ₹500
 Ab baaki: ₹1,450
 
 UPI: guptakirana@upi
-Dhanyavaad 🙏`,
+Dhanyavaad`,
   );
 });
 
@@ -102,7 +102,7 @@ Chukaya: ₹1,500
 Ab baaki: ₹800
 
 UPI: guptakirana@upi
-Dhanyavaad 🙏`,
+Dhanyavaad`,
   );
 });
 
