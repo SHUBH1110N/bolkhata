@@ -179,9 +179,14 @@ api.post('/understand', rateLimit('understand', 60), async (req, res) => {
       : { transcript, action: parseWithRules(transcript, context.pending, context.today), source: 'rules', timings: { sttMs, parseMs: Date.now() - started } };
   }
 
-  res.locals.log = `source=${reply.source} intent=${reply.action.intent} stt=${sttMs ?? '-'}ms parse=${reply.timings.parseMs ?? '-'}ms`;
+  res.locals.log = `source=${reply.source} intent=${reply.action.intent}${reply.action.report ? `:${reply.action.report}` : ''} turns=${context.history.length} stt=${sttMs ?? '-'}ms parse=${reply.timings.parseMs ?? '-'}ms`;
   // Off unless asked for: transcripts hold customer names and phone numbers.
-  if (process.env.DEBUG_TRANSCRIPTS === '1') console.log(`understand: heard "${transcript}"`);
+  // The words are logged only when the server is told to, or when this one browser asked for it (the page was
+  // opened with ?debug=1). That is how a conversation that went wrong can be read afterwards.
+  if (process.env.DEBUG_TRANSCRIPTS === '1' || req.get('x-debug') === '1') {
+    const filled = Object.fromEntries(Object.entries(reply.action).filter(([k, v]) => k !== 'intent' && !k.endsWith('Hi') && v !== null && v !== false && !(Array.isArray(v) && v.length === 0)));
+    console.log(`debug: heard "${transcript}" -> ${reply.action.intent} ${JSON.stringify(filled)} | waiting=${context.pending?.kind ?? 'nothing'} | last="${context.history.at(-1)?.reply ?? ''}"`);
+  }
   res.json(reply);
 });
 
@@ -189,8 +194,9 @@ api.post('/speak', rateLimit('speak', 120), async (req, res) => {
   const { text } = parseBody(speakSchema, req.body);
   if (text.length > MAX_SPEAK_CHARS) throw new HttpError(413, `text is too long (${MAX_SPEAK_CHARS} characters at most)`);
   // No key is not an error: the browser speaks with its own Hindi voice.
-  const reply: SpeakResponse = hasTextToSpeech() ? await speak(text) : { audio: null, mime: null };
-  res.locals.log = `source=${reply.audio ? 'sarvam' : 'none'} chars=${text.length}`;
+  const spoken = hasTextToSpeech() ? await speak(text) : null;
+  const reply: SpeakResponse = spoken ? { audio: spoken.audio, mime: spoken.mime } : { audio: null, mime: null };
+  res.locals.log = `source=${spoken?.provider ?? 'none'} chars=${text.length}`;
   res.json(reply);
 });
 

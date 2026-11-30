@@ -642,3 +642,57 @@ test('a request repeated as the reply to the app\'s question is the reply, not a
   s.say(act('sale', { customerName: 'Sharma ji', customerDescriptor: 'dairy waale', payKind: 'full_udhaar' }));
   assert.match(s.say(act('sale', { customerName: 'Gupta ji', billTotal: 100, payKind: 'full_udhaar' })).reply.text, /^Gupta ji mandir waale\. ₹100 udhaar/);
 });
+
+test('"aur ek Surf bhi likh do" carries on in the same khata; a phone number can be asked', () => {
+  const s = shop();
+  const surf = [{ name: 'Surf', nameHi: 'Surf', qty: 1, unit: null, price: null }];
+  const l = seedLedger(TODAY, NOW);
+  const at = (heard: string, focus: string | null = 'c-verma') => ({ today: TODAY, now: NOW, transcript: null, heard, focusCustomerId: focus });
+  // Right after Verma ji's bill: "aur ... bhi" is Verma ji again, and the read-back says so.
+  assert.match(step(l, null, act('sale', { items: surf }), at('Aur ek Surf bhi likh do')).reply.text, /^Verma ji school ke paas\. Surf 1 packet\. ₹90 udhaar\. Sahi hai\?/);
+  assert.match(step(l, null, act('sale', { items: surf }), at('और एक Surf भी लिख दो।')).reply.text, /^Verma ji school ke paas\./);
+  assert.match(step(l, null, act('payment', { amount: 100 }), at('Aur 100 aur diye')).reply.text, /^Verma ji school ke paas se ₹100 mile/);
+  // A plain new sentence is still nobody's, and so is "aur ... bhi" when nobody was being discussed.
+  assert.match(step(l, null, act('sale', { items: surf, payKind: 'full_paid', mode: 'cash' }), at('Ek Surf bika, cash')).reply.text, /^Cash bikri\./);
+  assert.match(step(l, null, act('sale', { items: surf }), at('Aur ek Surf bhi bika', null)).reply.text, /^Cash bikri\./);
+  // A name in the sentence always wins over carrying on.
+  assert.match(step(l, null, act('sale', { customerName: 'Gupta ji', items: surf }), at('Aur Gupta ji ko bhi ek Surf')).reply.text, /^Gupta ji mandir waale\./);
+
+  // "Uska phone number kya hai?"
+  assert.equal(s.say(act('report', { report: 'customer_phone', customerName: 'Verma ji' })).reply.text, 'Verma ji school ke paas ka number 98765 43212 hai.');
+});
+
+test('everyday ways of pointing back at a person: "inne", "इनने", "unpe", "इनसे" (reported from the live link)', () => {
+  const l = seedLedger(TODAY, NOW);
+  const nov = { periodFrom: '2026-11-01', periodTo: '2026-11-30' };
+  const ask = (heard: string, report: Action['report'] = 'total_sales') => step(l, null, act('report', { report, ...nov }), { today: TODAY, now: NOW, transcript: null, heard, focusCustomerId: DAIRY }).reply.text;
+  // The sentence that failed: it was answered for the whole shop.
+  assert.match(ask('और November में कितना लिया है इनने?'), /^Sharma ji dairy waale ne November mein ₹345 ka saaman liya, 2 bill\./);
+  for (const heard of ['Aur November me kitna liya hai inne?', 'unne November me kitna liya?', 'उनने नवंबर में कितना लिया?', 'इन्होंने नवंबर में कितना लिया?', 'isne November me kitna liya?', 'उसने नवंबर में कितना लिया?']) {
+    assert.match(ask(heard), /^Sharma ji dairy waale ne/, heard);
+  }
+  assert.match(ask('inpe November me kitna udhaar chadha?', 'udhaar_given'), /^Sharma ji dairy waale ne November mein ₹300/);
+  assert.match(ask('इनसे नवंबर में कितना वापस आया?', 'payments_received'), /^Sharma ji dairy waale ne November mein ₹0 wapas diye/);
+  // No pointing word: the whole shop. "Inme se" and "is mahine" are not people.
+  for (const heard of ['November me kitni sale hui?', 'Is mahine kitni sale hui?', 'इस महीने कितनी sale हुई?', 'Inme se sabse zyada kya tha?', 'उस दिन कितनी sale हुई?']) {
+    assert.match(ask(heard), /^November mein ₹3,230 ki sale hui/, heard);
+  }
+
+  // "Aur ... bhi" carries on only when the turn just before was about that customer.
+  const surf = [{ name: 'Surf', nameHi: 'Surf', qty: 1, unit: null, price: null }];
+  const sale = (focusFresh: boolean) => step(l, null, act('sale', { items: surf }), { today: TODAY, now: NOW, transcript: null, heard: 'Aur ek Surf bhi likh do', focusCustomerId: DAIRY, focusFresh }).reply.text;
+  assert.match(sale(true), /^Sharma ji dairy waale\./);
+  assert.match(sale(false), /^Cash bikri\./);
+});
+
+test('"aur October mein?" right after an answer about one customer stays with that customer', () => {
+  const l = seedLedger(TODAY, NOW);
+  const oct = act('report', { report: 'udhaar_given', periodFrom: '2026-10-01', periodTo: '2026-10-31' });
+  const at = (heard: string, focusFresh: boolean) => ({ today: TODAY, now: NOW, transcript: null, heard, focusCustomerId: BLOCK, focusFresh });
+  assert.match(step(l, null, oct, at('और October में?', true)).reply.text, /^Sharma ji 2 number block waale ne October mein ₹400 ka saaman udhaar liya/);
+  assert.match(step(l, null, oct, at('Aur October me?', true)).reply.text, /^Sharma ji 2 number block waale ne October mein ₹400/);
+  // The turn before was about the whole shop: so is this one.
+  assert.match(step(l, null, oct, at('Aur October me?', false)).reply.text, /^October mein ₹645 ka saaman udhaar gaya/);
+  // A fresh question with no "aur" is about the whole shop even right after a customer.
+  assert.match(step(l, null, oct, at('October me total udhaar kitna tha?', true)).reply.text, /^October mein ₹645 ka saaman udhaar gaya/);
+});

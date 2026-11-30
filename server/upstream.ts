@@ -34,7 +34,7 @@ export async function fetchUpstream(service: string, url: string, init: RequestI
 /** For log lines: one line, capped, with any configured key blanked out in case an upstream echoes it back. */
 export function safeDetail(detail: string): string {
   let out = detail.replace(/\s+/g, ' ');
-  for (const key of [process.env.OPENAI_API_KEY, process.env.SARVAM_API_KEY]) {
+  for (const key of [process.env.OPENAI_API_KEY, process.env.SARVAM_API_KEY, process.env.ELEVENLABS_API_KEY]) {
     if (key) out = out.split(key).join('[key]');
   }
   return out.slice(0, 300);

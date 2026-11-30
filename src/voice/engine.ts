@@ -118,6 +118,7 @@ export interface StepContext {
   heard?: string | null; // what was heard this turn; tells "could not hear" apart from "did not understand"
   focusCustomerId?: string | null; // who the last turn was about, for follow-ups like "unka kitna baaki hai?"
   lastPeriod?: DateRange | null; // the period of the last question, for follow-ups like "inme se sabse zyada kiska?"
+  focusFresh?: boolean; // the turn just before this one was about focusCustomerId (not an older turn)
 }
 
 // ---------- wording ----------
@@ -172,19 +173,21 @@ export function readBack(l: Ledger, draft: Draft): Reply {
       const c = findCustomer(l, draft.customerId)!;
       const udhaar = draft.totalPaise - draft.paidPaise;
       const items = draft.items.length ? `${itemsLine(draft)}. ` : '';
-      const itemsSpoken = draft.items.length ? `${itemsHi(draft.items)}। ` : '';
+      // Spoken as one sentence with commas. Four short sentences in a row ("शर्मा जी। दो किलो चीनी। एक सौ अस्सी रुपये उधार।")
+      // made any voice sound like a machine reading a list.
+      const itemsSpoken = draft.items.length ? `${itemsHi(draft.items)}, ` : '';
       if (draft.paidPaise === 0) {
-        return say(`${who(c)}. ${items}${rupees(draft.totalPaise)} udhaar. Sahi hai?`, `${whoHi(c)}। ${itemsSpoken}${hindiRupees(draft.totalPaise)} उधार। सही है?`);
+        return say(`${who(c)}. ${items}${rupees(draft.totalPaise)} udhaar. Sahi hai?`, `${whoHi(c)}, ${itemsSpoken}${hindiRupees(draft.totalPaise)} उधार। सही है?`);
       }
       if (udhaar === 0) {
         return say(
           `${who(c)}. ${items}${rupees(draft.totalPaise)} ka bill, poora ${modeText(draft.mode)} se mila. Sahi hai?`,
-          `${whoHi(c)}। ${itemsSpoken}${hindiRupees(draft.totalPaise)} का बिल, पूरा ${modeHi(draft.mode)} से मिला। सही है?`,
+          `${whoHi(c)}, ${itemsSpoken}${hindiRupees(draft.totalPaise)} का बिल, पूरा ${modeHi(draft.mode)} से मिला। सही है?`,
         );
       }
       return say(
         `${who(c)}. ${items}${rupees(draft.totalPaise)} ka bill, ${rupees(draft.paidPaise)} mile, ${rupees(udhaar)} udhaar. Sahi hai?`,
-        `${whoHi(c)}। ${itemsSpoken}${hindiRupees(draft.totalPaise)} का बिल, ${hindiRupees(draft.paidPaise)} मिले, ${hindiRupees(udhaar)} उधार। सही है?`,
+        `${whoHi(c)}, ${itemsSpoken}${hindiRupees(draft.totalPaise)} का बिल, ${hindiRupees(draft.paidPaise)} मिले, ${hindiRupees(udhaar)} उधार। सही है?`,
       );
     }
     case 'return': {
@@ -571,7 +574,13 @@ function patchFromCorrection(e: Pick<Entry, 'type' | 'totalPaise' | 'paidPaise'>
 }
 
 function doEntryChange(l: Ledger, work: Work, ctx: StepContext): StepResult {
-  const a = work.action;
+  let a = work.action;
+  // "Ye wala bill to dairy waale Sharma ji ka tha" names one person. The model sometimes writes that name twice, once
+  // as the owner now (without the describing words) and once as the right owner. The first is not a second person.
+  if (a.intent === 'move_entry' && a.customerName && a.toCustomerName && a.customerName.toLowerCase() === a.toCustomerName.toLowerCase() && (!a.customerDescriptor || a.customerDescriptor === a.toCustomerDescriptor)) {
+    a = { ...a, customerName: null, customerNameHi: null, customerDescriptor: null, customerDescriptorHi: null };
+    work = { ...work, action: a };
+  }
   let customerId: string | null = work.customerId;
   if (!customerId && (a.customerName || a.customerDescriptor)) {
     const r = resolveCustomer(l, work, 'customer');
@@ -668,7 +677,18 @@ function doSendBills(l: Ledger, work: Work, ctx: StepContext): StepResult {
   return confirmStep(l, { op: 'send_bills', from, to });
 }
 
-const POINTS_BACK = /\b(usne|usko|uska|uski|uske|unhone|unka|unki|unke|unko|unhe|unhen|inka|inki|inke|inko|inhe|inhen|inhone|isne|iska|iske|iski)\b|उसने|उसको|उसका|उसकी|उसके|उन्होंने|उन्होने|उनका|उनकी|उनके|उनको|उन्हें|इनका|इनकी|इनके|इनको|इन्हें|इन्होंने|इसने|इसका|इसके|इसकी/i;
+// Every way a shopkeeper points back at a person without naming them. Built from stems and endings, because people
+// say far more forms than the textbook ones: "inhone" and also "inne", "इन्होंने" and also "इनने", "unpe", "इनसे".
+// ("Inme" / "इनमें" is not here: that points at a list, not a person.)
+const POINTS_BACK = new RegExp(
+  [
+    '\\b(in|un)(ne|hone|hon|ho|ka|ki|ke|ko|se|pe|par|he|hen|hi)\\b',
+    '\\b(is|us)(ne|ka|ki|ke|ko|pe|par)\\b',
+    '(?<![\\u0900-\\u097F])(इन|उन)(ने|नें|्ने|्होंने|्होने|होंने|होने|का|की|के|को|से|पे|पर|्हें|्हे|्हीं)(?![\\u0900-\\u097F])',
+    '(?<![\\u0900-\\u097F])(इस|उस)(ने|का|की|के|को|से|पे|पर|े)(?![\\u0900-\\u097F])',
+  ].join('|'),
+  'i',
+);
 
 // "Inme se sabse zyada kiska?": "among these" means the same period as the question just before.
 const AMONG_THESE = /\b(in|un|is|us)\s?me(in)?\s+se\b|\b(inme|unme|isme|usme|inmein|unmein)\b|इनमें|उनमें|इसमें|उसमें|इन\s+में|उन\s+में/i;
@@ -689,11 +709,12 @@ function doReport(l: Ledger, work: Work, ctx: StepContext): StepResult {
   // what is being asked is the udhaar taken in that period. (A stray "aaj" is not a period for this.)
   const past = (range.from != null || range.to != null) && !(range.from === ctx.today && range.to === ctx.today);
   const report = a.report === 'customer_balance' && past ? 'udhaar_given' : a.report;
-  const needsCustomer = report === 'customer_balance' || report === 'last_payment' || report === 'last_bill';
+  const needsCustomer = report === 'customer_balance' || report === 'last_payment' || report === 'last_bill' || report === 'customer_phone';
   // These work for the whole shop, or for one customer when one is named ("Sharma ji ne is mahine kitna udhaar liya?").
   const takesCustomer = report === 'customer_bills' || report === 'total_sales' || report === 'udhaar_given' || report === 'cash_vs_udhaar' || report === 'payments_received';
   // "Unhone is mahine kitna udhaar liya?" has no name. The pronoun says it is about the customer just discussed.
-  const back = !!work.focusCustomerId && POINTS_BACK.test(ctx.heard ?? '');
+  // So does carrying on ("aur October mein?") when the answer just before was about one customer.
+  const back = !!work.focusCustomerId && (POINTS_BACK.test(ctx.heard ?? '') || (ctx.focusFresh === true && CARRIES_ON.test(ctx.heard ?? '')));
   let c: Customer | undefined;
   if (needsCustomer || (takesCustomer && (a.customerName || a.customerDescriptor || back))) {
     const r = resolveCustomer(l, work, 'customer');
@@ -752,6 +773,15 @@ function doReport(l: Ledger, work: Work, ctx: StepContext): StepResult {
         card: { type: 'list', title: `Sabse ${word} baaki`, rows: balanceRows(ranked.slice(0, 3)) },
         about: b.customer.id, // "unhone last payment kab kiya?" next is about this person
       });
+    }
+    case 'customer_phone': {
+      const phone = c!.phone;
+      return result(
+        phone
+          ? say(`${who(c!)} ka number ${phone.slice(0, 5)} ${phone.slice(5)} hai.`, `${whoHi(c!)} का नंबर ${hindiDigits(phone)} है।`)
+          : say(`${who(c!)} ka number save nahi hai.`, `${whoHi(c!)} का नंबर सेव नहीं है।`),
+        { view: { screen: 'khata', customerId: c!.id } },
+      );
     }
     case 'no_payment': {
       const rows = noPayment(l, range);
@@ -839,6 +869,7 @@ function doReport(l: Ledger, work: Work, ctx: StepContext): StepResult {
       return result(
         say(`${c ? `${who(c)} se ` : ''}${p.text} ${rupees(cashIn)} aaya (cash ${rupees(s.cashPaise)}, UPI ${rupees(s.upiPaise)}) aur ${rupees(s.udhaarPaise)} udhaar gaya.`, `${p.speak} ${hindiRupees(cashIn)} आया, और ${hindiRupees(s.udhaarPaise)} उधार गया।`),
         {
+          ...(c ? { about: c.id } : {}),
           card: {
             type: 'list',
             title: `Cash aur udhaar · ${p.text.replace(/ mein$/, '')}`,
@@ -1090,7 +1121,19 @@ function ordinal(text: string, count: number): number | null {
   return null;
 }
 
-const freshWork = (action: Action, ctx: StepContext): Work => ({ action, customerId: null, toCustomerId: null, newAlias: null, focusCustomerId: ctx.focusCustomerId ?? null, pointsBack: POINTS_BACK.test(ctx.heard ?? '') });
+// "Aur ek Surf bhi likh do", "और 100 और दिए": the sentence carries on from the one before, so it is the same customer.
+// A plain new sentence ("2 kilo cheeni biki, cash me") has neither word and stays nobody's.
+const CARRIES_ON = /^\s*(aur|or)\b|\bbhi\b|^\s*और(?![\u0900-\u097F])|(?<![\u0900-\u097F])भी(?![\u0900-\u097F])/i;
+
+const freshWork = (action: Action, ctx: StepContext): Work => ({
+  action,
+  customerId: null,
+  toCustomerId: null,
+  newAlias: null,
+  focusCustomerId: ctx.focusCustomerId ?? null,
+  // Carrying on only counts when the turn just before was about one customer; an older one would be a guess.
+  pointsBack: POINTS_BACK.test(ctx.heard ?? '') || (ctx.focusFresh !== false && CARRIES_ON.test(ctx.heard ?? '')),
+});
 
 /** Requests that start something new. If one arrives while a question is open, the old question is dropped. */
 const STARTS_NEW = new Set<Action['intent']>(['sale', 'payment', 'return', 'new_customer', 'report', 'update_customer', 'cancel_entry', 'edit_entry', 'move_entry', 'send_statement', 'send_bills', 'show_khata', 'navigate']);

@@ -42,6 +42,7 @@ export const REPORTS = [
   'last_payment', // "Gupta ji ne last payment kab kiya?"
   'last_bill', // "Sathvik ne last time kya liya tha? Udhaar pe liya tha?"
   'payments_received', // "Is hafte kitna udhaar wapas aaya?"
+  'customer_phone', // "Gupta ji ka phone number kya hai?"
   'no_payment', // "Kisne pichle 4 mahine mein ek bhi baar paise nahi diye?"
 ] as const;
 export type Report = (typeof REPORTS)[number];

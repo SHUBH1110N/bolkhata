@@ -33,6 +33,7 @@ class Session {
   ledger: Ledger = seedLedger(TODAY, NOW);
   pending: Pending | null = null;
   private focus: string | null = null;
+  private focusFresh = false;
   private history: PastTurn[] = [];
   private lastPeriod: { from: string | null; to: string | null } | null = null;
   private draftTranscript: string | null = null;
@@ -75,12 +76,13 @@ class Session {
     }
     // src/voice/session.ts act() and show().
     if (action.intent === 'sale' || action.intent === 'payment') this.draftTranscript = text;
-    const result = step(this.ledger, this.pending, action, { today: TODAY, now: NOW + ++this.tick, transcript: this.draftTranscript ?? text, heard: text, focusCustomerId: this.focus, lastPeriod: this.lastPeriod });
+    const result = step(this.ledger, this.pending, action, { today: TODAY, now: NOW + ++this.tick, transcript: this.draftTranscript ?? text, heard: text, focusCustomerId: this.focus, lastPeriod: this.lastPeriod, focusFresh: this.focusFresh });
     if (action.intent === 'report' && (action.periodFrom || action.periodTo) && !carriesPeriod(text)) this.lastPeriod = { from: action.periodFrom, to: action.periodTo };
     this.history = [...this.history, { said: text, reply: result.reply.text.replace(/−?₹\s?[\d,]+(\.\d+)?/g, '₹…').replace(/\d{6,}/g, '…') }].slice(-6);
     this.ledger = applyOps(this.ledger, result.ops);
     const about = Session.focusOf(result);
     if (about !== undefined) this.focus = about;
+    this.focusFresh = about != null;
     if (!result.pending) this.draftTranscript = null;
     this.pending = result.pending;
     return { action, source, result };

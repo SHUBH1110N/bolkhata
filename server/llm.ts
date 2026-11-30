@@ -14,7 +14,7 @@ const LLM_TIMEOUT_MS = 15_000;
 const TEMPERATURE = 0;
 // A long bill with 15 items is about 900 tokens of JSON.
 const MAX_OUTPUT_TOKENS = 1500;
-const PROMPT_CACHE_KEY = 'bolkhata-action-v8';
+const PROMPT_CACHE_KEY = 'bolkhata-action-v10';
 const REASONING_MODEL = /^gpt-[5-9]/;
 
 const text = z.string().nullable();
@@ -58,8 +58,8 @@ const rupees = (n: number | null) => (n === null || n < 0 ? null : Math.round(n)
 const isoDate = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
 
 // "Usne", "unka" are not names. The model sometimes writes one as the customer's name ("Unhone naye customer hain").
-const PRONOUNS = new Set(['usne', 'usko', 'uska', 'uski', 'uske', 'use', 'unhone', 'unhon', 'unka', 'unki', 'unke', 'unko', 'unhe', 'unhen', 'inka', 'inki', 'inke', 'inhone', 'isne', 'iska', 'woh', 'wo', 'voh', 'vo', 'ye', 'yeh', 'wahi', 'vahi', 'unhin', 'ji',
-  'उसने', 'उसको', 'उसका', 'उसकी', 'उसके', 'उसे', 'उन्होंने', 'उन्होने', 'उनका', 'उनकी', 'उनके', 'उनको', 'उन्हें', 'इनका', 'इनकी', 'इनके', 'इन्होंने', 'इसने', 'इसका', 'वो', 'वह', 'ये', 'यह', 'वही', 'जी']);
+const PRONOUNS = new Set(['usne', 'usko', 'uska', 'uski', 'uske', 'use', 'unhone', 'unhon', 'unka', 'unki', 'unke', 'unko', 'unhe', 'unhen', 'unne', 'inne', 'inse', 'unse', 'inpe', 'unpe', 'inko', 'inhe', 'inka', 'inki', 'inke', 'inhone', 'isne', 'iska', 'woh', 'wo', 'voh', 'vo', 'ye', 'yeh', 'wahi', 'vahi', 'unhin', 'ji',
+  'उसने', 'उसको', 'उसका', 'उसकी', 'उसके', 'उसे', 'उन्होंने', 'उन्होने', 'उनने', 'इनने', 'इनसे', 'उनसे', 'इनको', 'इन्हें', 'उनका', 'उनकी', 'उनके', 'उनको', 'उन्हें', 'इनका', 'इनकी', 'इनके', 'इन्होंने', 'इसने', 'इसका', 'वो', 'वह', 'ये', 'यह', 'वही', 'जी']);
 const isPronoun = (name: string | null): boolean => {
   const words = (name ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   return words.length > 0 && words.every((w) => PRONOUNS.has(w));
@@ -256,7 +256,12 @@ export function afterModel(a: Action, transcript: string, today: string): Action
     console.warn('understand: took the phone number from the digits in the sentence');
     out = { ...out, phone: phones[0]! };
   }
-  // 4. "Bahi khata kholo" once came back as noise.
+  // 4. "Aur cash kitna aaya?" once came back as "udhaar paid back". Cash or UPI coming in, with no word about
+  //    udhaar being returned, is the cash question.
+  if (out.intent === 'report' && out.report === 'payments_received' && /\b(cash|nakad|upi|online)\b|कैश|नकद/i.test(transcript) && !/\b(wapas|vapas|lauta\w*)\b|वापस|लौटा/i.test(transcript)) {
+    out = { ...out, report: 'cash_vs_udhaar' };
+  }
+  // 5. "Bahi khata kholo" once came back as noise.
   if (out.intent === 'unclear' && new RegExp(`\\bbah[ie]\\b|${dv('बही')}`, 'i').test(transcript)) {
     out = { ...emptyAction('navigate'), screen: 'bahi' };
   }

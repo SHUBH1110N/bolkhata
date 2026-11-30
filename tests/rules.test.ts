@@ -258,6 +258,12 @@ it('plain words decide the period, "pichli entry" and "bahi", whatever the model
   assert.equal(afterModel({ ...emptyAction('payment'), amount: 500 }, 'Sharma ji ne 500 diye', T).phone, null);
   assert.equal(afterModel({ ...emptyAction('answer'), phone: '9829011223' }, 'nau aath do nau zero ek ek do do teen', T).phone, '9829011223');
 
+  // "Aur cash kitna aaya?" is the cash question, not udhaar paid back; "wapas aaya" stays as it is.
+  const back = { ...emptyAction('report'), report: 'payments_received' as const };
+  assert.equal(afterModel(back, 'Aur cash kitna aaya?', T).report, 'cash_vs_udhaar');
+  assert.equal(afterModel(back, 'Aaj kitna udhaar wapas aaya, cash mein?', T).report, 'payments_received');
+  assert.equal(afterModel(back, 'Is hafte kitna udhaar wapas aaya?', T).report, 'payments_received');
+
   // "Bahi khata kholo" read as noise is rescued; other noise is not.
   assert.equal(afterModel(emptyAction('unclear'), 'बही खाता खोलो।', T).screen, 'bahi');
   assert.equal(afterModel(emptyAction('unclear'), 'अच्छा ठीक है', T).intent, 'unclear');

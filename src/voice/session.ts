@@ -42,6 +42,7 @@ let draftTranscript: string | null = null;
 // Short memory, so a follow-up can say "usne" or "unka". Code keeps who was discussed (focusCustomerId); the model is
 // also gets the last few turns (history). Code's answer wins for a plain "unka"; the model's helps with the rest.
 let focusCustomerId: string | null = null; // the customer the last turn was about
+let focusFresh = false; // true when the turn just before was about that customer, not an older one
 // The last few turns, sent to the model with every sentence so it can follow a conversation.
 let history: PastTurn[] = [];
 const MAX_HISTORY = 6;
@@ -76,8 +77,21 @@ function buildContext(l: Ledger, pending: Pending | null): UnderstandContext {
   };
 }
 
+// Open the app once with ?debug=1 and this browser's sentences are written to the server log (with ?debug=0 it stops).
+// Off for everyone else: the words hold customer names.
+function debugOn(): boolean {
+  try {
+    const asked = new URLSearchParams(window.location.search).get('debug');
+    if (asked === '1') window.localStorage.setItem('bolkhata-debug', '1');
+    if (asked === '0') window.localStorage.removeItem('bolkhata-debug');
+    return window.localStorage.getItem('bolkhata-debug') === '1';
+  } catch {
+    return false;
+  }
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(debugOn() ? { 'X-Debug': '1' } : {}) }, body: JSON.stringify(body) });
   if (!res.ok) {
     const detail = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(res.status === 429 ? 'rate-limit' : (detail?.error ?? `http-${res.status}`));
@@ -109,6 +123,7 @@ function show(r: StepResult, myTurn: number): void {
   apply(r.ops);
   const about = focusOf(r);
   if (about !== undefined) focusCustomerId = about;
+  focusFresh = about != null;
   if (r.savedEntryId && draftClip) void saveClip(r.savedEntryId, draftClip);
   if (!r.pending) {
     draftClip = null;
@@ -121,7 +136,7 @@ function show(r: StepResult, myTurn: number): void {
 
 function context() {
   // The entry's transcript is the sentence that started it, not the "haan" that saved it.
-  return { today: todayIST(), now: Date.now(), transcript: draftTranscript, focusCustomerId, lastPeriod };
+  return { today: todayIST(), now: Date.now(), transcript: draftTranscript, focusCustomerId, lastPeriod, focusFresh };
 }
 
 function act(action: Action, heard: string | null, clip: Blob | null, myTurn: number): void {

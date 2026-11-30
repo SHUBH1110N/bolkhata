@@ -553,4 +553,79 @@ export const CONVERSATIONS: Conversation[] = [
       { say: 'Aur pichle mahine?', expect: /October mein ₹1,305 ki sale hui, 4 bill\./ },
     ],
   },
+
+  // ---- More memory, found by trying natural follow-ups after a complaint that memory was weak (2026-11-30) ----
+  {
+    name: 'memory: "aur ek Surf bhi likh do" right after a customer\'s bill is the same khata',
+    turns: [
+      { say: 'Verma ji ko 2 kilo cheeni, udhaar', expect: /Verma ji school ke paas\. Cheeni 2 kg\. ₹90 udhaar\. Sahi hai\?/ },
+      { say: 'haan', expect: /Verma ji ka kul baaki ₹90/ },
+      { say: 'Aur ek Surf bhi likh do', expect: /^Verma ji school ke paas\. Surf 1 packet\. ₹90 udhaar\. Sahi hai\?/ },
+      { say: 'haan', expect: /Verma ji ka kul baaki ₹180/ },
+    ],
+    balances: { [VERMA]: 180 },
+  },
+  {
+    name: 'memory (spoken): "और एक Surf भी लिख दो"',
+    turns: [
+      { say: 'वर्मा जी को 2 किलो चीनी, उधार।', expect: /₹90 udhaar\. Sahi hai\?/ },
+      { say: 'हाँ', expect: /Verma ji ka kul baaki ₹90/ },
+      { say: 'और एक Surf भी लिख दो।', expect: /^Verma ji school ke paas\. Surf 1 packet\. ₹90 udhaar\. Sahi hai\?/ },
+      { say: 'हाँ', expect: /Verma ji ka kul baaki ₹180/ },
+    ],
+    balances: { [VERMA]: 180 },
+  },
+  {
+    name: 'memory: a second payment "aur 100 aur diye unhone", then "ab kitna bacha?"',
+    turns: [
+      { say: 'Gupta ji ne 200 diye', expect: /Gupta ji mandir waale se ₹200 mile/ },
+      { say: 'haan', expect: /Ab ₹650 baaki/ },
+      { say: 'Aur 100 aur diye unhone', expect: /^Gupta ji mandir waale se ₹100 mile, cash\. Sahi hai\?/ },
+      { say: 'haan', expect: /Ab ₹550 baaki/ },
+      { say: 'Ab kitna bacha?', expect: /Gupta ji mandir waale ka ₹550 baaki hai/ },
+    ],
+    balances: { [GUPTA]: 550 },
+  },
+  {
+    name: 'memory: "aur uske baad kaun hai?" after the top one, then "uska phone number kya hai?"',
+    turns: [
+      { say: 'Sabse zyada udhaar kiska hai?', expect: /Sabse zyada Sharma ji 2 number block waale ka baaki hai: ₹1,060\./ },
+      { say: 'Uska phone number kya hai?', expect: /Sharma ji 2 number block waale ka number 98765 43210 hai\./ },
+      { say: 'Aur uske baad kaun hai?', expect: /Sabse zyada baaki: Sharma ji 2 number block waale ₹1,060, Gupta ji mandir waale ₹850\./ },
+    ],
+  },
+  {
+    name: 'memory: today\'s sale, "usme se udhaar kitna tha?", "aur cash kitna aaya?"',
+    turns: [
+      { say: 'Aaj kitni sale hui?', expect: /Aaj ₹565 ki sale hui, 3 bill\./ },
+      { say: 'Usme se udhaar kitna tha?', expect: /Aaj ₹90 ka saaman udhaar gaya/ },
+      { say: 'Aur cash kitna aaya?', expect: /Aaj ₹475 aaya \(cash ₹315, UPI ₹160\) aur ₹90 udhaar gaya\./ },
+    ],
+  },
+  {
+    name: 'memory: a khata is opened, then three "inka / inko / inhone" questions',
+    turns: [
+      { say: 'Sharma ji dairy waale ka hisaab dikhao', expect: /Sharma ji dairy waale ka hisaab/ },
+      { say: 'Inka last payment kab tha?', expect: /Sharma ji dairy waale ne abhi tak koi payment nahi kiya/ },
+      { say: 'Inko reminder bhej do', expect: /Sharma ji ka udhaar bill taiyaar hai/ },
+      { say: 'Inhone pichle mahine kya liya tha?', expect: /Sharma ji dairy waale ne October mein (1 baar saaman liya, kul ₹210|₹210 ka saaman liya, 1 bill)\./ },
+    ],
+  },
+  {
+    name: 'memory (spoken, from the live link): "और November में कितना लिया है इनने?" is about the customer just discussed',
+    turns: [
+      { say: 'डेयरी वाले शर्मा जी का कितना बाकी है?', expect: /Sharma ji dairy waale ka ₹300 baaki hai/ },
+      { say: 'और November में कितना लिया है इनने?', expect: /^Sharma ji dairy waale ne November mein ₹\S+ ka saaman/ },
+      { say: 'और October में?', expect: /^Sharma ji dairy waale ne October mein ₹\S+ ka saaman/ },
+    ],
+  },
+  {
+    name: 'memory must not leak: after a shop-wide question, "aur ek Surf bhi bika" is not an older customer\'s',
+    turns: [
+      { say: 'Gupta ji ka kitna baaki hai?', expect: /Gupta ji mandir waale ka ₹850 baaki hai/ },
+      { say: 'Kiska kitna baaki hai?', expect: /Sharma ji 2 number block waale ₹1,060/ },
+      { say: 'Aur ek Surf bhi bika, cash me', expect: /^Cash bikri\. Surf 1 packet\. ₹90 ka bill, poora cash se mila/ },
+    ],
+    balances: { [GUPTA]: 850 },
+  },
 ];
