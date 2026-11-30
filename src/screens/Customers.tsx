@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Nav } from '../App.tsx';
-import { shortDate, todayIST } from '../ledger/dates.ts';
+import { monthStart, shortDate, todayIST } from '../ledger/dates.ts';
 import { allBalances, rupees, totalBaakiPaise } from '../ledger/ledger.ts';
-import type { Customer } from '../ledger/types.ts';
+import { hisaabMessage } from '../ledger/message.ts';
+import type { Customer, Ledger } from '../ledger/types.ts';
 import { useLedger } from '../store.ts';
 import { ChatIcon, ChevronRight, SearchIcon } from '../ui/icons.tsx';
 
@@ -11,8 +12,9 @@ export function whatsappLink(phone: string | null, text: string): string {
   return `https://wa.me/${phone ? `91${phone}` : ''}?text=${encodeURIComponent(text)}`;
 }
 
-export function reminderText(shop: string, c: Customer, balancePaise: number, today: string): string {
-  return `Namaste ${c.name}, ${shop} se. Aapka udhaar ${rupees(balancePaise)} baaki hai (${shortDate(today)} tak). Jab ho sake, chuka dijiye. Dhanyavaad!`;
+/** The reminder a customer gets: this month's hisaab up to today (src/ledger/message.ts). */
+export function reminderText(l: Ledger, c: Customer, today: string): string {
+  return hisaabMessage(l, c, monthStart(today), today, 'reminder');
 }
 
 export function CustomersScreen({ nav }: { nav: Nav }) {
@@ -71,7 +73,7 @@ export function CustomersScreen({ nav }: { nav: Nav }) {
                 {b.bills} purchases · Items aur payments dekhein
               </span>
               {b.balancePaise > 0 && (
-                <a className="wa-pill" href={whatsappLink(b.customer.phone, reminderText(ledger.shop.name, b.customer, b.balancePaise, today))} target="_blank" rel="noreferrer">
+                <a className="wa-pill" href={whatsappLink(b.customer.phone, reminderText(ledger, b.customer, today))} target="_blank" rel="noreferrer">
                   <ChatIcon size={14} /> Reminder
                 </a>
               )}

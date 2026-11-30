@@ -229,7 +229,7 @@ test('PM sending: this week\'s udhaar bill for one customer, and month-end bills
   const s = shop();
   const st = s.say(act('send_statement', { ...blockSharma, periodFrom: '2026-11-23', periodTo: TODAY }));
   assert.equal(st.card?.type, 'statement');
-  assert.ok(st.card?.type === 'statement' && st.card.text.includes('28 Nov: Cheeni 2 kg, Surf 1 packet, ₹180 udhaar') && st.card.text.includes('Kul baaki ₹1,060'));
+  assert.ok(st.card?.type === 'statement' && st.card.text.includes('28 Nov – ₹180 ka bill, poora udhaar\n2 kg cheeni, 1 Surf') && st.card.text.includes('Ab baaki: ₹1,060'));
 
   const ask = s.say(act('send_bills', { periodFrom: '2026-11-01', periodTo: '2026-11-30' }));
   assert.match(ask.reply.text, /November ke bill 3 logon ko bhejoon\?/);

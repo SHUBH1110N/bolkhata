@@ -5,7 +5,7 @@ import Dexie, { type Table } from 'dexie';
 import { useSyncExternalStore } from 'react';
 import { todayIST } from './ledger/dates.ts';
 import { applyOps } from './ledger/ledger.ts';
-import { seedLedger } from './ledger/seed.ts';
+import { DEMO_UPI, seedLedger } from './ledger/seed.ts';
 import type { Ledger, LedgerOp } from './ledger/types.ts';
 
 interface KV {
@@ -47,6 +47,8 @@ export async function loadLedger(): Promise<void> {
   try {
     const row = await db.kv.get(LEDGER_KEY);
     if (row?.value) ledger = row.value as Ledger;
+    // A demo shop saved before the shop had a UPI id (added 2026-11-30) gets it now, so its WhatsApp messages have the UPI line.
+    if (ledger.shop.name === 'Gupta Kirana' && ledger.shop.upi == null) ledger = { ...ledger, shop: { ...ledger.shop, upi: DEMO_UPI } };
     else await save();
   } catch (err) {
     console.warn('BolKhata could not read saved data', err);

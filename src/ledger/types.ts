@@ -58,6 +58,8 @@ export interface RateItem {
 export interface Shop {
   name: string;
   nameHi: string;
+  /** The shop's UPI id, printed at the foot of every hisaab sent on WhatsApp so the customer can pay from the message. */
+  upi?: string | null;
 }
 
 export interface Ledger {

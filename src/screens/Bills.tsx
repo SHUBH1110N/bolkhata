@@ -1,7 +1,8 @@
 import type { Nav } from '../App.tsx';
 import { monthName, monthNameHi, shortDate } from '../ledger/dates.ts';
 import { hindiRupees } from '../ledger/hindi.ts';
-import { type MonthBill, itemsLine, monthBills, rupees } from '../ledger/ledger.ts';
+import { type MonthBill, monthBills, rupees } from '../ledger/ledger.ts';
+import { hisaabMessage } from '../ledger/message.ts';
 import { udhaarPaise } from '../ledger/types.ts';
 import { useLedger } from '../store.ts';
 import { ChatIcon, ChevronLeft, PlayIcon } from '../ui/icons.tsx';
@@ -14,18 +15,8 @@ export function BillsScreen({ nav, from, to }: { nav: Nav; from: string; to: str
   const bills = monthBills(ledger, from, to);
   const month = monthName(from);
 
-  const text = (b: MonthBill): string =>
-    [
-      `${ledger.shop.name}, ${month} ka bill`,
-      `${b.customer.name}${b.customer.aliases[0] ? ` (${b.customer.aliases[0]})` : ''}`,
-      ...b.entries
-        .slice()
-        .reverse()
-        .filter((e) => e.type === 'payment' || udhaarPaise(e) > 0)
-        .map((e) => (e.type === 'payment' ? `${shortDate(e.date)}: ${rupees(e.totalPaise)} jama` : `${shortDate(e.date)}: ${itemsLine(e) || 'Saaman'}, ${rupees(udhaarPaise(e))} udhaar`)),
-      `Pichla ${rupees(b.openingPaise)}, saaman ${rupees(b.purchasesPaise)}, diye ${rupees(b.paidPaise)}, baaki ${rupees(b.duePaise)}.`,
-      'Dhanyavaad!',
-    ].join('\n');
+  // The month-end receipt, in the layout of src/ledger/message.ts.
+  const text = (b: MonthBill): string => hisaabMessage(ledger, b.customer, from, to, 'month');
 
   const spoken = (b: MonthBill): string =>
     `${ledger.shop.nameHi}, ${monthNameHi(from)} का बिल। ${b.customer.nameHi}। पिछला ${hindiRupees(b.openingPaise)}, सामान ${hindiRupees(b.purchasesPaise)}, दिए ${hindiRupees(b.paidPaise)}, बाकी ${hindiRupees(b.duePaise)}।`;

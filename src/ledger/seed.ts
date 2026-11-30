@@ -30,6 +30,9 @@ export const RATES: RateItem[] = [
   { name: 'Parle-G', nameHi: 'Parle-G', otherNames: ['parle', 'biscuit'], unit: 'packet', pricePaise: R(10) },
 ];
 
+/** Made up, like the phone numbers. */
+export const DEMO_UPI = 'guptakirana@upi';
+
 export function seedLedger(today: string, now: number = Date.now()): Ledger {
   const customer = (id: string, name: string, nameHi: string, alias: string, aliasHi: string, phone: string, order: number): Customer => ({
     id,
@@ -92,5 +95,5 @@ export function seedLedger(today: string, now: number = Date.now()): Ledger {
     payment('c-sharma-block', 31, 400, 'cash'),
   ];
 
-  return { shop: { name: 'Gupta Kirana', nameHi: 'गुप्ता किराना' }, customers, entries, rates: RATES };
+  return { shop: { name: 'Gupta Kirana', nameHi: 'गुप्ता किराना', upi: DEMO_UPI }, customers, entries, rates: RATES };
 }

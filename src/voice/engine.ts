@@ -32,6 +32,7 @@ import {
   udhaarByCustomer,
 } from '../ledger/ledger.ts';
 import { matchCustomer, matchRate, similarity, tokens } from '../ledger/match.ts';
+import { hisaabKind, hisaabMessage } from '../ledger/message.ts';
 import { uid } from '../ledger/seed.ts';
 import { type BillItem, type Customer, type Entry, type Ledger, type LedgerOp, type PayMode, WALKIN_ID, isReturn, udhaarPaise } from '../ledger/types.ts';
 
@@ -629,30 +630,17 @@ function doPhone(l: Ledger, work: Work): StepResult {
 }
 
 export function statementFor(l: Ledger, c: Customer, range: DateRange, today: string): { text: string; speak: string; title: string } {
-  const mine = entriesOf(l, c.id)
-    .filter((e) => (!range.from || e.date >= range.from) && (!range.to || e.date <= range.to))
-    .reverse();
+  // With no period said ("Sharma ji ko reminder bhejo") it is this month's hisaab, up to today.
+  const from = range.from ?? monthStart(today);
+  const until = range.to ?? today;
+  const to = until > today ? today : until;
+  const mine = entriesOf(l, c.id).filter((e) => e.date >= from && e.date <= to);
   const udhaar = mine.reduce((s, e) => s + udhaarPaise(e), 0);
   const paid = mine.filter((e) => e.type === 'payment').reduce((s, e) => s + e.totalPaise, 0);
   const due = balancePaise(l, c.id);
-  const p = periodText(range, today);
-  const lines = mine
-    .filter((e) => e.type === 'payment' || udhaarPaise(e) !== 0)
-    .map((e) =>
-      e.type === 'payment'
-        ? `${shortDate(e.date)}: ${rupees(e.totalPaise)} jama`
-        : isReturn(e)
-          ? `${shortDate(e.date)}: ${itemsLine(e) || 'Saaman'} wapas, ${rupees(-e.totalPaise)} kam`
-          : `${shortDate(e.date)}: ${itemsLine(e) || 'Saaman'}, ${rupees(udhaarPaise(e))} udhaar`,
-    );
-  const text = [
-    `Namaste ${c.name}, ${l.shop.name} se.`,
-    `${p.text} ka udhaar hisaab:`,
-    ...lines,
-    `Udhaar ${rupees(udhaar)}${paid > 0 ? `, jama ${rupees(paid)}` : ''}.`,
-    `Kul baaki ${rupees(Math.max(0, due))} (${shortDate(today)} tak).`,
-    'Dhanyavaad!',
-  ].join('\n');
+  const p = periodText({ from, to }, today);
+  // What goes on WhatsApp: the full working, in the layout of src/ledger/message.ts.
+  const text = hisaabMessage(l, c, from, to, hisaabKind(from, to, today));
   const speak = `${l.shop.nameHi}। ${c.nameHi}, ${p.speak} ${hindiRupees(udhaar)} का उधार${paid > 0 ? `, ${hindiRupees(paid)} जमा` : ''}। कुल बाकी ${hindiRupees(Math.max(0, due))}।`;
   return { text, speak, title: `${displayName(c)} · ${p.text.replace(/ mein$/, '')}` };
 }
